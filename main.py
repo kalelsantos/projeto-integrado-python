@@ -216,18 +216,31 @@ elif menu == "Financeiro":
             with st.form("form_financeiro", clear_on_submit=True):
                 col_esq, col_dir = st.columns(2)
                 with col_esq:
-                    tipo_movimentacao = st.text_input("Tipo de Movimentação")
+                    tipo_movimentacao = st.selectbox("Tipo de Movimentação", ["Pagamentos Realizados", "Reembolsos", "Valor dos Pedidos", "Taxa de Entrega"])
                     valor_movimentecao = st.number_input("Valor (R$)", min_value=0.0, step=1.0, format="%.2f")
                 with col_dir:
                     descricao_movimentacao = st.text_input("Descrição")
                     st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
                     submitted = st.form_submit_button("Registrar", use_container_width=True)
 
+                    if submitted:
+                        if valor_movimentecao > 0 and descricao_movimentacao.strip():
+                            db.inserir_movimentacao(tipo_movimentacao, valor_movimentecao, descricao_movimentacao.strip())
+                            st.success("Movimentação registrada com sucesso")
+                            st.rerun()
+                        else:
+                            st.warning("Coloque um valor maior que 0 e/ou uma descrição")
 
+        st.markdown("---")
 
-
-
-
+        if valor_pedidos > 0 or taxas_entrega > 0 or pagamentos > 0 or reembolso > 0:
+            df_grafico = pd.DataFrame({
+                "Categorias": ["Valor dos Pedidos", "Taxas de Entrega", "Pagamentos Realizados", "Reembolsos"],
+                "Valor": [valor_pedidos, taxas_entrega, pagamentos, reembolso]
+            })
+            st.bar_chart(df_grafico, x="Categorias", y="Valor", sort=False, horizontal=True)
+        else:
+            st.info("Nenhuma movimentação registrada para gerar o gráfico. ")
 
 
 

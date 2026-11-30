@@ -14,6 +14,7 @@ def criar_tabelas():
             forma_pagamento TEXT NOT NULL,
             valor_total REAL NOT NULL,
             status TEXT NOT NULL,
+            status_pagamento TEXT DEFAULT 'Pendente',
             tempo_prep INTEGER NOT NULL
         )
     """)
@@ -24,7 +25,7 @@ def criar_tabelas():
             nome TEXT NOT NULL,
             veiculo TEXT NOT NULL,
             telefone TEXT NOT NULL,
-            status TEXT NOT NULL,
+            status TEXT DEFAULT 'Disponível',
             entregas INTEGER DEFAULT 0,
             avaliacao REAL DEFAULT 5.0
         )
@@ -38,7 +39,7 @@ def criar_tabelas():
             endereco TEXT NOT NULL,
             valor_entrega REAL NOT NULL,
             tempo_estimado INTEGER NOT NULL,
-            status TEXT NOT NULL
+            status TEXT DEFAULT 'Em Rota'
         )
     """)
 
@@ -54,13 +55,13 @@ def criar_tabelas():
     conn.commit()
     conn.close()
 
-def inserir_pedido (cliente, forma_pagamento, valor_total, status, tempo_prep):
+def inserir_pedido (cliente, forma_pagamento, valor_total, status, status_pagamento, tempo_prep):
     conn = conectar()
     cursor = conn.cursor()
     cursor.execute("""
-        INSERT INTO pedidos (cliente, forma_pagamento, valor_total, status, tempo_prep)
-        VALUES (?, ?, ?, ?, ?)
-    """, (cliente, forma_pagamento, valor_total, status, tempo_prep))
+        INSERT INTO pedidos (cliente, forma_pagamento, valor_total, status, status_pagamento, tempo_prep)
+        VALUES (?, ?, ?, ?, ?, ?)
+    """, (cliente, forma_pagamento, valor_total, status, status_pagamento, tempo_prep))
 
     cursor.execute("""
         INSERT INTO financeiro (tipo, valor, descricao)
@@ -73,7 +74,7 @@ def inserir_pedido (cliente, forma_pagamento, valor_total, status, tempo_prep):
 def listar_pedidos():
     conn = conectar()
     cursor = conn.cursor()
-    cursor.execute("SELECT id, cliente, valor_total, status, forma_pagamento, tempo_prep FROM pedidos ORDER BY id DESC")
+    cursor.execute("SELECT id, cliente, forma_pagamento, valor_total, status, status_pagamento, tempo_prep FROM pedidos ORDER BY id DESC")
     dados = cursor.fetchall()
     conn.close()
     return dados
@@ -148,3 +149,49 @@ def listar_financeiro():
     dados = cursor.fetchall()
     conn.close()
     return dados
+
+def atualizar_pedido(id_pedido, novo_status, novo_pagamento):
+    conn = sqlite3.connect("maonamassa.db")
+    cursor = conn.cursor()
+    cursor.execute(
+        "UPDATE pedidos SET status = ?, status_pagamento = ? WHERE id = ?",
+        (novo_status, novo_pagamento, id_pedido)
+    )
+    conn.commit()
+    conn.close()
+
+def atualizar_status_entregador(id_entregador, novo_status):
+    conn = sqlite3.connect("maonamassa.db")
+    cursor = conn.cursor()
+    cursor.execute(
+        "UPDATE entregadores SET status = ? WHERE id = ?",
+        (novo_status, id_entregador)
+    )
+    conn.commit()
+    conn.close()
+
+def avaliar_entregador(id_entregador, nova_nota):
+    conn = sqlite3.connect("maonamassa.db")
+    cursor = conn.cursor()
+    cursor.execute("SELECT avaliacao, qtd_avaliacoes FROM entregadores WHERE id = ?", (id_entregador,))
+    resultado = cursor.fetchone()
+    if resultado:
+        media_atual, qtd_atual = resultado
+        nova_qtd = qtd_atual + 1
+        nova_media = nova_nota if qtd_atual == 0 else ((media_atual * qtd_atual) + nova_nota) / nova_qtd
+        cursor.execute(
+            "UPDATE entregadores SET avaliacao = ?, qtd_avaliacoes = ? WHERE id = ?",
+            (round(nova_media, 1), nova_qtd, id_entregador)
+        )
+    conn.commit()
+    conn.close()
+
+def atualizar_entrega(id_entrega, novo_status, novo_tempo):
+    conn = sqlite3.connect("maonamassa.db")
+    cursor = conn.cursor()
+    cursor.execute(
+        "UPDATE entregas SET status = ?, tempo_estimado = ? WHERE id = ?",
+        (novo_status, novo_tempo, id_entrega)
+    )
+    conn.commit()
+    conn.close()
