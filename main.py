@@ -115,13 +115,16 @@ elif menu == "Entregas":
     entregas = db.listar_entregas()
     df_entregas = pd.DataFrame(entregas, columns=["ID", "PEDIDO", "MOTOBOY", "LOCALIZAÇÃO", "VALOR ENTREGA", "TEMPO ESTIMADO", "STATUS"])
 
+    entregas_totais = len(df_entregas)
+
     entregas_concluidas = len(df_entregas[df_entregas["STATUS"] == "Entregue"]) if not df_entregas.empty else 0
 
     tempo_medio = df_entregas["TEMPO ESTIMADO"].mean() if not df_entregas.empty else 0
 
-    _, col1, _, col2, _ = st.columns([1.5, 2, 0.5, 2, 1])
-    col1.metric("Entregas Concluídas", entregas_concluidas)
-    col2.metric("Tempo Médio", f"{tempo_medio:.0f}")
+    _, col1, _, col2, _, col3, _ = st.columns([1, 3, 1, 4, 1, 3, 1])
+    col1.metric("Entregas Totais", entregas_totais)
+    col2.metric("Entregas Concluídas", entregas_concluidas)
+    col3.metric("Tempo Médio", f"{tempo_medio:.0f}")
 
     st.markdown("---")
 
@@ -188,8 +191,41 @@ elif menu == "Financeiro":
             st.toast("Acesso liberado com sucesso!")
             st.session_state["mostrar_aviso"] = False
 
+        financeiro = db.listar_financeiro()
+        df_financeiro =pd.DataFrame(financeiro, columns=["ID", "TIPO","VALOR","DESCRIÇÃO"])
 
+        valor_pedidos = df_financeiro[df_financeiro["TIPO"] == "Valor dos Pedidos"]["VALOR"].sum() if not df_financeiro.empty else 0.0
+        taxas_entrega = df_financeiro[df_financeiro["TIPO"] == "Taxa de Entrega"]["VALOR"].sum() if not df_financeiro.empty else 0.0
+        pagamentos  = df_financeiro[df_financeiro["TIPO"] == "Pagamentos Realizados"]["VALOR"].sum() if not df_financeiro.empty else 0.0
+        reembolso = df_financeiro[df_financeiro["TIPO"] == "Reembolsos"]["VALOR"].sum() if not df_financeiro.empty else 0.0
+        receita_total = valor_pedidos + taxas_entrega
+
+        col1, col2, col3 = st.columns(3)
+        col1.metric("Receita Total", f"R$: {receita_total:.2f}".replace(".", ","))
+        col2.metric("Valor dos Pedidos", f"R$: {valor_pedidos:.2f}".replace(".", ","))
+        col3.metric("Taxas de Entrega", f"R$: {taxas_entrega:.2f}".replace(".", ","))
+
+        col4, col5 = st.columns(2)
+        col4.metric("Pagamentos Realizados", f"R$: {pagamentos:.2f}".replace(".", ","))
+        col5.metric("Reembolsos", f"R$: {reembolso:.2f}".replace(".", ","))
         
+        st.markdown("---")
+
+        with st.container(border=True):
+            st.subheader("REGISTRAR MOVIMENTAÇÃO")
+            with st.form("form_financeiro", clear_on_submit=True):
+                col_esq, col_dir = st.columns(2)
+                with col_esq:
+                    tipo_movimentacao = st.text_input("Tipo de Movimentação")
+                    valor_movimentecao = st.number_input("Valor (R$)", min_value=0.0, step=1.0, format="%.2f")
+                with col_dir:
+                    descricao_movimentacao = st.text_input("Descrição")
+                    st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
+                    submitted = st.form_submit_button("Registrar", use_container_width=True)
+
+
+
+
 
 
 

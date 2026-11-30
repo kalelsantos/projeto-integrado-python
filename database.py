@@ -130,3 +130,21 @@ def listar_entregas():
     dados = cursor.fetchall()
     conn.close()
     return dados
+
+def inserir_movimentacao(tipo, valor, descricao):
+    conn = conectar()
+    cursor = conn.cursor()
+    cursor.execute("""
+        INSERT INTO financeiro(tipo, valor, descricao)
+        VALUES (?, ?, ?)""", (tipo, valor, descricao))
+    
+    conn.commit()
+    conn.close()
+
+def listar_financeiro():
+    conn = conectar()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id, tipo, valor, descricao FROM financeiro ORDER BY id DESC")
+    dados = cursor.fetchall()
+    conn.close()
+    return dados
