@@ -53,11 +53,32 @@ if menu == "Pedidos":
 
     st.subheader("PEDIDOS RECENTES")
     if not df_pedidos.empty:
-        df_exibicao = df_pedidos[["ID", "CLIENTE", "VALOR", "STATUS"]].copy()
+        df_exibicao = df_pedidos[["ID", "CLIENTE", "VALOR", "STATUS", "TEMPO (min)", "PAGAMENTO"]].copy()
         df_exibicao["ID"] = df_exibicao["ID"].apply(lambda x: f"#{x}")
         df_exibicao["VALOR"] = df_exibicao["VALOR"].apply(lambda x: f"R$:{x:,.2f}".replace(".", ","))
+        df_exibicao["TEMPO (min)"] = df_exibicao["TEMPO (min)"].astype(str)
 
         st.dataframe(df_exibicao, use_container_width=True, hide_index=True)
+
+        with st.container(border=True):
+            st.subheader("ATUALIZAR PEDIDO")
+            c1, c2, c3 = st.columns(3)
+            id_pedido = c1.selectbox("ID do Pedido", df_pedidos["ID"].tolist())
+
+            pedido_atual = df_pedidos[df_pedidos["ID"] == id_pedido].iloc[0]
+            opcoes_status = ["Recebido", "Preparando", "Concluído", "Cancelado"]
+            opcoes_pag = ["Pendente", "Pago", "Reembolsado"]
+
+            idx_status = opcoes_status.index(pedido_atual["STATUS"]) if pedido_atual["STATUS"] in opcoes_status else 0
+            idx_pag = opcoes_pag.index(pedido_atual["PAGAMENTO"]) if pedido_atual["PAGAMENTO"] in opcoes_pag else 0
+
+            novo_status = c2.selectbox("Status do Pedido", opcoes_status, index=idx_status, key=f"status_{id_pedido}")
+            novo_pag = c3.selectbox("Status do Pagamento", opcoes_pag, index=idx_pag, key=f"pag_{id_pedido}")
+
+            if st.button("Salvar Alterações", use_container_width=True):
+                db.atualizar_pedido(int(id_pedido), novo_status, novo_pag)
+                st.success("Pedido atualizado com sucesso!")
+                st.rerun()
     else:
         st.info("Nenhum pedido cadastrado até agora.")
 

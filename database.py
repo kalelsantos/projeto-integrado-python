@@ -27,7 +27,8 @@ def criar_tabelas():
             telefone TEXT NOT NULL,
             status TEXT DEFAULT 'Disponível',
             entregas INTEGER DEFAULT 0,
-            avaliacao REAL DEFAULT 5.0
+            avaliacao REAL DEFAULT 5.0,
+            qtd_avaliacoes INTEGER DEFAULT 0
         )
     """)
 
@@ -55,7 +56,7 @@ def criar_tabelas():
     conn.commit()
     conn.close()
 
-def inserir_pedido (cliente, forma_pagamento, valor_total, status, status_pagamento, tempo_prep):
+def inserir_pedido(cliente, forma_pagamento, valor_total, status, tempo_prep, status_pagamento="Pendente"):
     conn = conectar()
     cursor = conn.cursor()
     cursor.execute("""
@@ -74,7 +75,7 @@ def inserir_pedido (cliente, forma_pagamento, valor_total, status, status_pagame
 def listar_pedidos():
     conn = conectar()
     cursor = conn.cursor()
-    cursor.execute("SELECT id, cliente, forma_pagamento, valor_total, status, status_pagamento, tempo_prep FROM pedidos ORDER BY id DESC")
+    cursor.execute("SELECT id, cliente, valor_total, status, status_pagamento, tempo_prep FROM pedidos ORDER BY id DESC")
     dados = cursor.fetchall()
     conn.close()
     return dados
@@ -104,25 +105,23 @@ def inserir_entrega(pedido_id, motoboy, endereco, valor_entrega, tempo_estimado,
     cursor.execute("""
         INSERT INTO entregas (pedido_id, motoboy, endereco, valor_entrega, tempo_estimado, status)
         VALUES (?, ?, ?, ?, ?, ?)
-
     """, (pedido_id, motoboy, endereco, valor_entrega, tempo_estimado, status))
 
     cursor.execute("""
         INSERT INTO financeiro (tipo, valor, descricao)
         VALUES ('Taxa de Entrega', ?, ?)
-        """, (valor_entrega, f"Entrega do Pedido #{pedido_id}"))
-    
+    """, (valor_entrega, f"Entrega do Pedido #{pedido_id}"))
+
     cursor.execute("""
         UPDATE entregadores SET status = 'Em Rota' WHERE nome = ?
-        """, (motoboy,))
-    
+    """, (motoboy,))
+
     cursor.execute("""
         UPDATE pedidos SET status = 'Concluído' WHERE id = ?
     """, (pedido_id,))
 
     conn.commit()
     conn.close()
-
 
 def listar_entregas():
     conn = conectar()
@@ -136,9 +135,10 @@ def inserir_movimentacao(tipo, valor, descricao):
     conn = conectar()
     cursor = conn.cursor()
     cursor.execute("""
-        INSERT INTO financeiro(tipo, valor, descricao)
-        VALUES (?, ?, ?)""", (tipo, valor, descricao))
-    
+        INSERT INTO financeiro (tipo, valor, descricao)
+        VALUES (?, ?, ?)
+    """, (tipo, valor, descricao))
+
     conn.commit()
     conn.close()
 
@@ -151,47 +151,82 @@ def listar_financeiro():
     return dados
 
 def atualizar_pedido(id_pedido, novo_status, novo_pagamento):
-    conn = sqlite3.connect("maonamassa.db")
+    conn = conectar()
+    cursor = conn.cursor()
+    cursor.execute("SELECT valor_total FROM pedidos WHERE id = ?", (id_pedido,))
+    resultado = cursor.fetchone()
+    if resultado:
+        valor_total = resultado[0]
+        cursor.execute(
+            "UPDATE pedidos SET status = ?, status_pagamento = ? WHERE id = ?",
+            (novo_status, novo_pagamento, id_pedido)
+        )
+
+        cursor.execute(
+            "DELETE FROM financeiro WHERE descricao IN (?, ?)",
+            (f"Pagamento Pedido #{id_pedido}", f"Reembolso Pedido #{id_pedido}")
+        )
+
+        if novo_pagamento == "Pago":
+            cursor.execute(
+                "INSERT INTO financeiro (tipo, valor, descricao) VALUES ('Pagamentos Realizados', ?, ?)",
+                (valor_total, f"Pagamento Pedido #{id_pedido}")
+            )
+        elif novo_pagamento == "Reembolsado":
+            cursor.execute(
+                "INSERT INTO financeiro (tipo, valor, descricao) VALUES ('Reembolsos', ?, ?)",
+                (valor_total, f"Reembolso Pedido #{id_pedido}")
+            )
+
+    conn.commit()
+    conn.close()
+
+def atualizar_status_entregador(nome_entregador, novo_status):
+    conn = conectar()
     cursor = conn.cursor()
     cursor.execute(
-        "UPDATE pedidos SET status = ?, status_pagamento = ? WHERE id = ?",
-        (novo_status, novo_pagamento, id_pedido)
+        "UPDATE entregadores SET status = ? WHERE nome = ?",
+        (novo_status, nome_entregador)
     )
     conn.commit()
     conn.close()
 
-def atualizar_status_entregador(id_entregador, novo_status):
-    conn = sqlite3.connect("maonamassa.db")
+def avaliar_entregador(nome_entregador, nova_nota):
+    conn = conectar()
     cursor = conn.cursor()
-    cursor.execute(
-        "UPDATE entregadores SET status = ? WHERE id = ?",
-        (novo_status, id_entregador)
-    )
-    conn.commit()
-    conn.close()
-
-def avaliar_entregador(id_entregador, nova_nota):
-    conn = sqlite3.connect("maonamassa.db")
-    cursor = conn.cursor()
-    cursor.execute("SELECT avaliacao, qtd_avaliacoes FROM entregadores WHERE id = ?", (id_entregador,))
+    cursor.execute("SELECT avaliacao, qtd_avaliacoes FROM entregadores WHERE nome = ?", (nome_entregador,))
     resultado = cursor.fetchone()
     if resultado:
         media_atual, qtd_atual = resultado
         nova_qtd = qtd_atual + 1
         nova_media = nova_nota if qtd_atual == 0 else ((media_atual * qtd_atual) + nova_nota) / nova_qtd
         cursor.execute(
-            "UPDATE entregadores SET avaliacao = ?, qtd_avaliacoes = ? WHERE id = ?",
-            (round(nova_media, 1), nova_qtd, id_entregador)
+            "UPDATE entregadores SET avaliacao = ?, qtd_avaliacoes = ? WHERE nome = ?",
+            (round(nova_media, 1), nova_qtd, nome_entregador)
         )
     conn.commit()
     conn.close()
 
 def atualizar_entrega(id_entrega, novo_status, novo_tempo):
-    conn = sqlite3.connect("maonamassa.db")
+    conn = conectar()
     cursor = conn.cursor()
-    cursor.execute(
-        "UPDATE entregas SET status = ?, tempo_estimado = ? WHERE id = ?",
-        (novo_status, novo_tempo, id_entrega)
-    )
+    cursor.execute("SELECT motoboy, status FROM entregas WHERE id = ?", (id_entrega,))
+    resultado = cursor.fetchone()
+    if resultado:
+        motoboy, status_anterior = resultado
+        cursor.execute(
+            "UPDATE entregas SET status = ?, tempo_estimado = ? WHERE id = ?",
+            (novo_status, novo_tempo, id_entrega)
+        )
+        if novo_status == "Entregue" and status_anterior != "Entregue":
+            cursor.execute(
+                "UPDATE entregadores SET status = 'Disponível', entregas = entregas + 1 WHERE nome = ?",
+                (motoboy,)
+            )
+        elif novo_status == "Cancelada" and status_anterior != "Cancelada":
+            cursor.execute(
+                "UPDATE entregadores SET status = 'Disponível' WHERE nome = ?",
+                (motoboy,)
+            )
     conn.commit()
     conn.close()
