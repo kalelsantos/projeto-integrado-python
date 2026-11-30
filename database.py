@@ -1,8 +1,10 @@
 import sqlite3
 
+
 def conectar():
     return sqlite3.connect("maonamassa.db", check_same_thread=False)
 
+    
 def criar_tabelas():
     conn = conectar()
     cursor = conn.cursor()
@@ -40,7 +42,7 @@ def criar_tabelas():
             endereco TEXT NOT NULL,
             valor_entrega REAL NOT NULL,
             tempo_estimado INTEGER NOT NULL,
-            status TEXT DEFAULT 'Em Rota'
+            status TEXT DEFAULT 'Aguardando Retirada'
         )
     """)
 
@@ -55,6 +57,7 @@ def criar_tabelas():
 
     conn.commit()
     conn.close()
+
 
 def inserir_pedido(cliente, forma_pagamento, valor_total, status, tempo_prep, status_pagamento="Pendente"):
     conn = conectar()
@@ -72,6 +75,7 @@ def inserir_pedido(cliente, forma_pagamento, valor_total, status, tempo_prep, st
     conn.commit()
     conn.close()
 
+    
 def listar_pedidos():
     conn = conectar()
     cursor = conn.cursor()
@@ -80,76 +84,7 @@ def listar_pedidos():
     conn.close()
     return dados
 
-def inserir_entregador(nome, veiculo, telefone, status):
-    conn = conectar()
-    cursor = conn.cursor()
-    cursor.execute("""
-        INSERT INTO entregadores (nome, veiculo, telefone, status)
-        VALUES (?, ?, ?, ?)
-    """, (nome, veiculo, telefone, status))
-
-    conn.commit()
-    conn.close()
-
-def listar_entregadores():
-    conn = conectar()
-    cursor = conn.cursor()
-    cursor.execute("SELECT id, nome, veiculo, telefone, status, entregas, avaliacao FROM entregadores ORDER BY id DESC")
-    dados = cursor.fetchall()
-    conn.close()
-    return dados
-
-def inserir_entrega(pedido_id, motoboy, endereco, valor_entrega, tempo_estimado, status="Aguardando Retirada"):
-    conn = conectar()
-    cursor = conn.cursor()
-    cursor.execute("""
-        INSERT INTO entregas (pedido_id, motoboy, endereco, valor_entrega, tempo_estimado, status)
-        VALUES (?, ?, ?, ?, ?, ?)
-    """, (pedido_id, motoboy, endereco, valor_entrega, tempo_estimado, status))
-
-    cursor.execute("""
-        INSERT INTO financeiro (tipo, valor, descricao)
-        VALUES ('Taxa de Entrega', ?, ?)
-    """, (valor_entrega, f"Entrega do Pedido #{pedido_id}"))
-
-    cursor.execute("""
-        UPDATE entregadores SET status = 'Em Rota' WHERE nome = ?
-    """, (motoboy,))
-
-    cursor.execute("""
-        UPDATE pedidos SET status = 'Concluído' WHERE id = ?
-    """, (pedido_id,))
-
-    conn.commit()
-    conn.close()
-
-def listar_entregas():
-    conn = conectar()
-    cursor = conn.cursor()
-    cursor.execute("SELECT id, pedido_id, motoboy, endereco, valor_entrega, tempo_estimado, status FROM entregas ORDER BY id DESC")
-    dados = cursor.fetchall()
-    conn.close()
-    return dados
-
-def inserir_movimentacao(tipo, valor, descricao):
-    conn = conectar()
-    cursor = conn.cursor()
-    cursor.execute("""
-        INSERT INTO financeiro (tipo, valor, descricao)
-        VALUES (?, ?, ?)
-    """, (tipo, valor, descricao))
-
-    conn.commit()
-    conn.close()
-
-def listar_financeiro():
-    conn = conectar()
-    cursor = conn.cursor()
-    cursor.execute("SELECT id, tipo, valor, descricao FROM financeiro ORDER BY id DESC")
-    dados = cursor.fetchall()
-    conn.close()
-    return dados
-
+    
 def atualizar_pedido(id_pedido, novo_status, novo_pagamento):
     conn = conectar()
     cursor = conn.cursor()
@@ -181,6 +116,28 @@ def atualizar_pedido(id_pedido, novo_status, novo_pagamento):
     conn.commit()
     conn.close()
 
+
+def inserir_entregador(nome, veiculo, telefone, status):
+    conn = conectar()
+    cursor = conn.cursor()
+    cursor.execute("""
+        INSERT INTO entregadores (nome, veiculo, telefone, status)
+        VALUES (?, ?, ?, ?)
+    """, (nome, veiculo, telefone, status))
+
+    conn.commit()
+    conn.close()
+
+
+def listar_entregadores():
+    conn = conectar()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id, nome, veiculo, telefone, status, entregas, avaliacao FROM entregadores ORDER BY id DESC")
+    dados = cursor.fetchall()
+    conn.close()
+    return dados
+
+    
 def atualizar_status_entregador(nome_entregador, novo_status):
     conn = conectar()
     cursor = conn.cursor()
@@ -207,6 +164,41 @@ def avaliar_entregador(nome_entregador, nova_nota):
     conn.commit()
     conn.close()
 
+    
+def inserir_entrega(pedido_id, motoboy, endereco, valor_entrega, tempo_estimado, status="Aguardando Retirada"):
+    conn = conectar()
+    cursor = conn.cursor()
+    cursor.execute("""
+        INSERT INTO entregas (pedido_id, motoboy, endereco, valor_entrega, tempo_estimado, status)
+        VALUES (?, ?, ?, ?, ?, ?)
+    """, (pedido_id, motoboy, endereco, valor_entrega, tempo_estimado, status))
+
+    cursor.execute("""
+        INSERT INTO financeiro (tipo, valor, descricao)
+        VALUES ('Taxa de Entrega', ?, ?)
+    """, (valor_entrega, f"Entrega do Pedido #{pedido_id}"))
+
+    cursor.execute("""
+        UPDATE entregadores SET status = 'Em Rota' WHERE nome = ?
+    """, (motoboy,))
+
+    cursor.execute("""
+        UPDATE pedidos SET status = 'Concluído' WHERE id = ?
+    """, (pedido_id,))
+
+    conn.commit()
+    conn.close()
+
+
+def listar_entregas():
+    conn = conectar()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id, pedido_id, motoboy, endereco, valor_entrega, tempo_estimado, status FROM entregas ORDER BY id DESC")
+    dados = cursor.fetchall()
+    conn.close()
+    return dados
+
+    
 def atualizar_entrega(id_entrega, novo_status, novo_tempo):
     conn = conectar()
     cursor = conn.cursor()
@@ -228,5 +220,32 @@ def atualizar_entrega(id_entrega, novo_status, novo_tempo):
                 "UPDATE entregadores SET status = 'Disponível' WHERE nome = ?",
                 (motoboy,)
             )
+        elif novo_status == "Em Rota" and status_anterior != "Em Rota":
+            cursor.execute(
+                "UPDATE entregadores SET status = 'Em Rota' WHERE nome = ?",
+                (motoboy,)
+            )
     conn.commit()
     conn.close()
+
+
+def inserir_movimentacao(tipo, valor, descricao):
+    conn = conectar()
+    cursor = conn.cursor()
+    cursor.execute("""
+        INSERT INTO financeiro (tipo, valor, descricao)
+        VALUES (?, ?, ?)
+    """, (tipo, valor, descricao))
+
+    conn.commit()
+    conn.close()
+
+
+def listar_financeiro():
+    conn = conectar()
+    cursor = conn.cursor()
+    cursor.execute("SELECT id, tipo, valor, descricao FROM financeiro ORDER BY id DESC")
+    dados = cursor.fetchall()
+    conn.close()
+    return dados
+    
