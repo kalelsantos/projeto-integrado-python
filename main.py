@@ -183,7 +183,7 @@ elif menu == "Entregadores":
             with st.container(border=True):
                 st.subheader("AVALIAR MOTOBOY")
                 motoboy_aval = st.selectbox("Selecione o Motoboy", df_entregadores["NOME"].tolist(), key="sel_aval_moto")
-                nota = st.slider("Nota da Entrega", min_value=1.0, max_value=5.0, value=5.0, step=0.5)
+                nota = st.slider("Nota da Entrega", min_value=1.0, max_value=5.0, value=5.0, step=0.25)
                 if st.button("Registrar Avaliação", use_container_width=True):
                     db.avaliar_entregador(motoboy_aval, float(nota))
                     st.success(f"Avaliação registrada para {motoboy_aval}!")
@@ -291,18 +291,20 @@ elif menu == "Financeiro":
         taxas_entrega = df_financeiro[df_financeiro["TIPO"] == "Taxa de Entrega"]["VALOR"].sum() if not df_financeiro.empty else 0.0
         pagamentos = df_financeiro[df_financeiro["TIPO"] == "Pagamentos Realizados"]["VALOR"].sum() if not df_financeiro.empty else 0.0
         reembolso = df_financeiro[df_financeiro["TIPO"] == "Reembolsos"]["VALOR"].sum() if not df_financeiro.empty else 0.0
-        receita_total = (valor_pedidos + taxas_entrega) - reembolso
+        receita_total = valor_pedidos + taxas_entrega
+        receita_liquida = receita_total - reembolso
 
         col1, col2, col3 = st.columns(3)
-        col1.metric("Receita Total", formatar_moeda(receita_total))
-        col2.metric("Valor dos Pedidos", formatar_moeda(valor_pedidos))
-        col3.metric("Taxas de Entrega", formatar_moeda(taxas_entrega))
+        col1.metric("Receita Bruta", formatar_moeda(receita_total))
+        col2.metric("Receita Líquida", formatar_moeda(receita_liquida))
+        col3.metric("Valor dos Pedidos", formatar_moeda(valor_pedidos))
 
         st.markdown("<div style='height: 24px;'></div>", unsafe_allow_html=True)
 
-        _, col4, col5, _ = st.columns([0.5, 1, 1, 0.5])
-        col4.metric("Pagamentos Realizados", formatar_moeda(pagamentos))
-        col5.metric("Reembolsos", formatar_moeda(reembolso))
+        col4, col5, col6 = st.columns(3)
+        col4.metric("Taxas de Entrega", formatar_moeda(taxas_entrega))
+        col5.metric("Pagamentos Realizados", formatar_moeda(pagamentos))
+        col6.metric("Reembolsos", formatar_moeda(reembolso))
 
         st.markdown("---")
 
