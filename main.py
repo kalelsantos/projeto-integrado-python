@@ -19,8 +19,24 @@ st.markdown("""
         section[data-testid="stSidebar"] div[role="radiogroup"] label {
             margin-bottom: 50px !important;
         }
+        div[data-testid="stMetric"] {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: center !important;
+            text-align: center !important;
+            width: 100% !important;
+        }
+        div[data-testid="stMetricLabel"],
+        div[data-testid="stMetricValue"],
+        div[data-testid="stMetricDelta"] {
+            display: flex !important;
+            justify-content: center !important;
+            width: 100% !important;
+            text-align: center !important;
+        }
     </style>
 """, unsafe_allow_html=True)
+
 menu = st.sidebar.radio(
     "Menu",
     ["Pedidos", "Entregadores", "Entregas", "Financeiro"]
@@ -182,7 +198,7 @@ elif menu == "Entregas":
     entregas_concluidas = len(df_entregas[df_entregas["STATUS"] == "Entregue"]) if not df_entregas.empty else 0
     tempo_medio = df_entregas["TEMPO ESTIMADO"].mean() if not df_entregas.empty else 0
 
-    _, col1, _, col2, _, col3, _ = st.columns([1, 3, 1, 4, 1, 3, 1])
+    col1, col2, col3 = st.columns(3)
     col1.metric("Entregas Totais", entregas_totais)
     col2.metric("Entregas Concluídas", entregas_concluidas)
     col3.metric("Tempo Médio", f"{tempo_medio:.0f} min")
@@ -277,14 +293,14 @@ elif menu == "Financeiro":
         reembolso = df_financeiro[df_financeiro["TIPO"] == "Reembolsos"]["VALOR"].sum() if not df_financeiro.empty else 0.0
         receita_total = (valor_pedidos + taxas_entrega) - reembolso
 
-        col1, col2, col3 = st.columns(3, gap="large")
+        col1, col2, col3 = st.columns(3)
         col1.metric("Receita Total", formatar_moeda(receita_total))
         col2.metric("Valor dos Pedidos", formatar_moeda(valor_pedidos))
         col3.metric("Taxas de Entrega", formatar_moeda(taxas_entrega))
 
         st.markdown("<div style='height: 24px;'></div>", unsafe_allow_html=True)
 
-        col4, _, col5 = st.columns(3, gap="medium")
+        _, col4, col5, _ = st.columns([0.5, 1, 1, 0.5])
         col4.metric("Pagamentos Realizados", formatar_moeda(pagamentos))
         col5.metric("Reembolsos", formatar_moeda(reembolso))
 
@@ -329,4 +345,3 @@ elif menu == "Financeiro":
             st.dataframe(df_fin_exib, use_container_width=True, hide_index=True)
         else:
             st.info("Nenhuma movimentação registrada ainda.")
-        
