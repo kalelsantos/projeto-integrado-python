@@ -249,3 +249,45 @@ def listar_financeiro():
     conn.close()
     return dados
     
+def popular_dados_exemplo():
+    conn = conectar()
+    cursor = conn.cursor()
+    cursor.execute("SELECT COUNT(*) FROM pedidos")
+    ja_tem_dados = cursor.fetchone()[0] > 0
+    conn.close()
+
+    if ja_tem_dados:
+        return
+
+    inserir_entregador("Carlos Silva", "Motocicleta", "(11) 98765-4321", "Disponível")
+    inserir_entregador("Mariana Costa", "Motocicleta", "(11) 97654-3210", "Disponível")
+    inserir_entregador("João Pedro", "Bicicleta", "(11) 96543-2109", "Disponível")
+    inserir_entregador("Rafael Lima", "Carro", "(11) 95432-1098", "Indisponível")
+
+    inserir_pedido("Letícia Vitorino", "Cartão de Crédito", 120.00, "Recebido", 40)
+    inserir_pedido("Ana Paula", "Pix", 85.00, "Recebido", 30)
+    inserir_pedido("Fernanda Souza", "Pix", 64.50, "Recebido", 25)
+    inserir_pedido("Lucas Mendes", "Dinheiro", 48.00, "Preparando", 20)
+    inserir_pedido("Juliana Rocha", "Cartão de Débito", 92.00, "Recebido", 35)
+    inserir_pedido("Marcos Vinícius", "Pix", 55.00, "Cancelado", 30)
+
+    ids_ped = [p[0] for p in reversed(listar_pedidos())]
+
+    inserir_entrega(ids_ped[0], "Carlos Silva", "Rua das Flores, 120 - Centro", 10.00, 20)
+    inserir_entrega(ids_ped[1], "Mariana Costa", "Av. Paulista, 1500 - Bela Vista", 12.00, 25)
+    inserir_entrega(ids_ped[2], "João Pedro", "Rua Augusta, 450 - Consolação", 8.00, 15)
+
+    ids_ent = [e[0] for e in reversed(listar_entregas())]
+
+    atualizar_entrega(ids_ent[0], "Entregue", 18)
+    atualizar_entrega(ids_ent[1], "Entregue", 22)
+    atualizar_entrega(ids_ent[2], "Em Rota", 15)
+
+    atualizar_pedido(ids_ped[0], "Concluído", "Pago")
+    atualizar_pedido(ids_ped[1], "Concluído", "Pago")
+    atualizar_pedido(ids_ped[2], "Concluído", "Pago")
+    atualizar_pedido(ids_ped[5], "Cancelado", "Reembolsado")
+
+    avaliar_entregador("Carlos Silva", 5.0)
+    avaliar_entregador("Mariana Costa", 4.5)
+    avaliar_entregador("João Pedro", 4.8)

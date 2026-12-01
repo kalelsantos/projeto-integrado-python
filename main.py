@@ -5,6 +5,7 @@ import database as db
 st.set_page_config(page_title="Mão na Massa", page_icon="images/logo-da-empresa-icone.png", layout="wide")
 
 db.criar_tabelas()
+db.popular_dados_exemplo()
 
 def formatar_moeda(valor):
     return f"R$ {valor:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
