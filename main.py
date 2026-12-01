@@ -11,7 +11,16 @@ def formatar_moeda(valor):
     return f"R$ {valor:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 st.sidebar.title("Mão na Massa")
-st.sidebar.markdown("---")
+st.markdown("""
+    <style>
+        section[data-testid="stSidebar"] div[role="radiogroup"] {
+            margin-top: 40px !important;
+        }
+        section[data-testid="stSidebar"] div[role="radiogroup"] label {
+            margin-bottom: 50px !important;
+        }
+    </style>
+""", unsafe_allow_html=True)
 menu = st.sidebar.radio(
     "Menu",
     ["Pedidos", "Entregadores", "Entregas", "Financeiro"]
@@ -255,7 +264,6 @@ elif menu == "Financeiro":
                 else:
                     st.error("Senha incorreta, tente novamente.")
     else:
-        st.title("FINANCEIRO")
         if st.session_state.get("mostrar_aviso"):
             st.toast("Acesso liberado com sucesso!")
             st.session_state["mostrar_aviso"] = False
@@ -269,12 +277,14 @@ elif menu == "Financeiro":
         reembolso = df_financeiro[df_financeiro["TIPO"] == "Reembolsos"]["VALOR"].sum() if not df_financeiro.empty else 0.0
         receita_total = (valor_pedidos + taxas_entrega) - reembolso
 
-        col1, col2, col3 = st.columns(3)
+        col1, col2, col3 = st.columns(3, gap="large")
         col1.metric("Receita Total", formatar_moeda(receita_total))
         col2.metric("Valor dos Pedidos", formatar_moeda(valor_pedidos))
         col3.metric("Taxas de Entrega", formatar_moeda(taxas_entrega))
 
-        col4, col5 = st.columns(2)
+        st.markdown("<div style='height: 24px;'></div>", unsafe_allow_html=True)
+
+        col4, _, col5 = st.columns(3, gap="medium")
         col4.metric("Pagamentos Realizados", formatar_moeda(pagamentos))
         col5.metric("Reembolsos", formatar_moeda(reembolso))
 
@@ -307,7 +317,7 @@ elif menu == "Financeiro":
                 "Categorias": ["Valor dos Pedidos", "Taxas de Entrega", "Pagamentos Realizados", "Reembolsos"],
                 "Valor": [valor_pedidos, taxas_entrega, pagamentos, reembolso]
             })
-            st.bar_chart(df_grafico, x="Categorias", y="Valor", sort=False, horizontal=True)
+            st.bar_chart(df_grafico, x="Categorias", y="Valor", sort=False)
         else:
             st.info("Nenhuma movimentação registrada para gerar o gráfico.")
 

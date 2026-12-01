@@ -270,6 +270,9 @@ def popular_dados_exemplo():
     inserir_pedido("Lucas Mendes", "Dinheiro", 48.00, "Preparando", 20)
     inserir_pedido("Juliana Rocha", "Cartão de Débito", 92.00, "Recebido", 35)
     inserir_pedido("Marcos Vinícius", "Pix", 55.00, "Cancelado", 30)
+    inserir_pedido("Marcel Teixeira", "Dinheiro", 66.60, "Preparando", 20)
+    inserir_pedido("Fernando Leonid", "Cartão de Débito", 42.00, "Recebido", 35)
+    inserir_pedido("João Meyer", "Pix", 192.16, "Recebido", 30)
 
     ids_ped = [p[0] for p in reversed(listar_pedidos())]
 
