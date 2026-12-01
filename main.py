@@ -6,11 +6,16 @@ st.set_page_config(page_title="Mão na Massa", page_icon="images/logo-da-empresa
 
 db.criar_tabelas()
 
-st.sidebar.title('Mão na Massa')
+def formatar_moeda(valor):
+    return f"R$ {valor:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+st.sidebar.title("Mão na Massa")
 st.sidebar.markdown("---")
 menu = st.sidebar.radio(
     "Menu",
-    ["Pedidos", "Entregadores", "Entregas", "Financeiro"])
+    ["Pedidos", "Entregadores", "Entregas", "Financeiro"]
+)
+
 
 if menu == "Pedidos":
     pedidos = db.listar_pedidos()
@@ -44,19 +49,19 @@ if menu == "Pedidos":
             submitted = col_btn.form_submit_button("Cadastrar Pedido", use_container_width=True)
 
             if submitted:
-                if cliente and valor_total > 0:
-                    db.inserir_pedido(cliente, forma_pagamento, valor_total, status, tempo_prep)
+                if cliente.strip() and valor_total > 0:
+                    db.inserir_pedido(cliente.strip(), forma_pagamento, float(valor_total), status, int(tempo_prep))
                     st.success("Pedido cadastrado com sucesso!")
                     st.rerun()
                 else:
-                    st.warning("Preencha o nome do cliente e um valor maior que zero. ")
+                    st.warning("Preencha o nome do cliente e um valor maior que zero.")
 
     st.subheader("PEDIDOS RECENTES")
     if not df_pedidos.empty:
         df_exibicao = df_pedidos[["ID", "CLIENTE", "VALOR", "STATUS", "TEMPO (min)", "PAGAMENTO"]].copy()
         df_exibicao["ID"] = df_exibicao["ID"].apply(lambda x: f"#{x}")
-        df_exibicao["VALOR"] = df_exibicao["VALOR"].apply(lambda x: f"R$:{x:,.2f}".replace(".", ","))
-        df_exibicao["TEMPO (min)"] = df_exibicao["TEMPO (min)"].astype(str)
+        df_exibicao["VALOR"] = df_exibicao["VALOR"].apply(formatar_moeda)
+        df_exibicao["TEMPO (min)"] = df_exibicao["TEMPO (min)"].apply(lambda x: f"{x} min")
 
         st.dataframe(df_exibicao, use_container_width=True, hide_index=True)
 
@@ -72,8 +77,8 @@ if menu == "Pedidos":
             idx_status = opcoes_status.index(pedido_atual["STATUS"]) if pedido_atual["STATUS"] in opcoes_status else 0
             idx_pag = opcoes_pag.index(pedido_atual["PAGAMENTO"]) if pedido_atual["PAGAMENTO"] in opcoes_pag else 0
 
-            novo_status = c2.selectbox("Status do Pedido", opcoes_status, index=idx_status, key=f"status_{id_pedido}")
-            novo_pag = c3.selectbox("Status do Pagamento", opcoes_pag, index=idx_pag, key=f"pag_{id_pedido}")
+            novo_status = c2.selectbox("Status do Pedido", opcoes_status, index=idx_status, key=f"status_ped_{id_pedido}")
+            novo_pag = c3.selectbox("Status do Pagamento", opcoes_pag, index=idx_pag, key=f"pag_ped_{id_pedido}")
 
             if st.button("Salvar Alterações", use_container_width=True):
                 db.atualizar_pedido(int(id_pedido), novo_status, novo_pag)
@@ -111,25 +116,52 @@ elif menu == "Entregadores":
             with col_dir:
                 veiculo_motoboy = st.selectbox("Tipo de Veículo", ["Carro", "Motocicleta", "Bicicleta"])
                 status_motoboy = st.selectbox("Status", ["Disponível", "Em Rota", "Indisponível"])
-                st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True) 
+                st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
                 submitted = st.form_submit_button("Cadastrar Motoboy", use_container_width=True)
 
             if submitted:
-                if nome_motoboy and telefone_motoboy.strip():
+                if nome_motoboy.strip() and telefone_motoboy.strip():
                     db.inserir_entregador(nome_motoboy.strip(), veiculo_motoboy, telefone_motoboy.strip(), status_motoboy)
                     st.success("Motoboy cadastrado com sucesso!")
                     st.rerun()
                 else:
-                    st.warning("Preencha o nome e o telefone do motoboy. ")
+                    st.warning("Preencha o nome e o telefone do motoboy.")
 
     st.subheader("MOTOBOYS")
     if df_entregadores.empty:
-        st.info("Nenhum entregador cadastrado ainda. ")
+        st.info("Nenhum entregador cadastrado ainda.")
     else:
-        df_entregadores["ID"] = "#" + df_entregadores["ID"].astype(str)
-        df_entregadores["ENTREGAS"] = df_entregadores["ENTREGAS"].astype(str)
-        df_entregadores["AVALIAÇÃO"] = df_entregadores["AVALIAÇÃO"].apply(lambda x: f"{x:.2f}")
-        st.dataframe(df_entregadores, use_container_width=True, hide_index=True)
+        df_exibicao = df_entregadores.copy()
+        df_exibicao["ID"] = "#" + df_exibicao["ID"].astype(str)
+        df_exibicao["ENTREGAS"] = df_exibicao["ENTREGAS"].astype(str)
+        df_exibicao["AVALIAÇÃO"] = df_exibicao["AVALIAÇÃO"].apply(lambda x: f"{x:.1f} ⭐")
+        st.dataframe(df_exibicao, use_container_width=True, hide_index=True)
+
+        col_status, col_aval = st.columns(2)
+
+        with col_status:
+            with st.container(border=True):
+                st.subheader("ATUALIZAR STATUS")
+                motoboy_sel = st.selectbox("Selecione o Motoboy", df_entregadores["NOME"].tolist(), key="sel_status_moto")
+                status_atual = df_entregadores[df_entregadores["NOME"] == motoboy_sel].iloc[0]["STATUS"]
+                opcoes_moto = ["Disponível", "Em Rota", "Indisponível"]
+                idx_moto = opcoes_moto.index(status_atual) if status_atual in opcoes_moto else 0
+
+                novo_status_moto = st.selectbox("Novo Status", opcoes_moto, index=idx_moto, key=f"st_moto_{motoboy_sel}")
+                if st.button("Atualizar Status", use_container_width=True):
+                    db.atualizar_status_entregador(motoboy_sel, novo_status_moto)
+                    st.success(f"Status de {motoboy_sel} atualizado!")
+                    st.rerun()
+
+        with col_aval:
+            with st.container(border=True):
+                st.subheader("AVALIAR MOTOBOY")
+                motoboy_aval = st.selectbox("Selecione o Motoboy", df_entregadores["NOME"].tolist(), key="sel_aval_moto")
+                nota = st.slider("Nota da Entrega", min_value=1.0, max_value=5.0, value=5.0, step=0.5)
+                if st.button("Registrar Avaliação", use_container_width=True):
+                    db.avaliar_entregador(motoboy_aval, float(nota))
+                    st.success(f"Avaliação registrada para {motoboy_aval}!")
+                    st.rerun()
 
 
 elif menu == "Entregas":
@@ -137,24 +169,21 @@ elif menu == "Entregas":
     df_entregas = pd.DataFrame(entregas, columns=["ID", "PEDIDO", "MOTOBOY", "LOCALIZAÇÃO", "VALOR ENTREGA", "TEMPO ESTIMADO", "STATUS"])
 
     entregas_totais = len(df_entregas)
-
     entregas_concluidas = len(df_entregas[df_entregas["STATUS"] == "Entregue"]) if not df_entregas.empty else 0
-
     tempo_medio = df_entregas["TEMPO ESTIMADO"].mean() if not df_entregas.empty else 0
 
     _, col1, _, col2, _, col3, _ = st.columns([1, 3, 1, 4, 1, 3, 1])
     col1.metric("Entregas Totais", entregas_totais)
     col2.metric("Entregas Concluídas", entregas_concluidas)
-    col3.metric("Tempo Médio", f"{tempo_medio:.0f}")
+    col3.metric("Tempo Médio", f"{tempo_medio:.0f} min")
 
     st.markdown("---")
 
-    lista_pedidos = [p[0] for p in db.listar_pedidos() if p[3] != "Concluído"]
+    lista_pedidos = [p[0] for p in db.listar_pedidos() if p[3] not in ["Concluído", "Cancelado"]]
     lista_motoboys = [e[1] for e in db.listar_entregadores() if e[4] == "Disponível"]
 
-
     with st.container(border=True):
-        st.subheader ("Distribuir Entrega")
+        st.subheader("DISTRIBUIR ENTREGA")
         with st.form("form_entregas", clear_on_submit=True):
             col_esq, col_dir = st.columns(2)
             with col_esq:
@@ -167,36 +196,54 @@ elif menu == "Entregas":
                 st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
                 submitted = st.form_submit_button("Distribuir Entrega", use_container_width=True)
 
-        if submitted:
-            if entregador_resp.strip() and endereco.strip() and num_pedido:
-                db.inserir_entrega(num_pedido, entregador_resp, endereco.strip(), valor_entrega, tempo_estimado)
-                st.success("Entrega registrada com sucesso!")
-                st.rerun()
-            else:
-                st.warning("Preencha o endereço de entrega.")
+            if submitted:
+                if num_pedido and entregador_resp and endereco.strip():
+                    db.inserir_entrega(int(num_pedido), entregador_resp, endereco.strip(), float(valor_entrega), int(tempo_estimado))
+                    st.success("Entrega registrada com sucesso!")
+                    st.rerun()
+                else:
+                    st.warning("Verifique se há pedido em andamento, motoboy disponível e endereço preenchido.")
 
     st.subheader("ACOMPANHAMENTO")
     if df_entregas.empty:
-        st.info("Nenhuma entrega para acompanhar. ")
+        st.info("Nenhuma entrega para acompanhar.")
     else:
         df_exibicao = df_entregas.copy()
         df_exibicao["ID"] = df_exibicao["ID"].apply(lambda x: f"#{x}")
         df_exibicao["PEDIDO"] = df_exibicao["PEDIDO"].apply(lambda x: f"#{x}")
-        df_exibicao["VALOR ENTREGA"] = df_exibicao["VALOR ENTREGA"].apply(lambda x: f"R$ {x:,.2f}".replace(".", ","))
+        df_exibicao["VALOR ENTREGA"] = df_exibicao["VALOR ENTREGA"].apply(formatar_moeda)
         df_exibicao["TEMPO ESTIMADO"] = df_exibicao["TEMPO ESTIMADO"].apply(lambda x: f"{x} min")
 
         st.dataframe(df_exibicao, use_container_width=True, hide_index=True)
+
+        with st.container(border=True):
+            st.subheader("ATUALIZAR ENTREGA")
+            c1, c2, c3 = st.columns(3)
+            id_entrega = c1.selectbox("ID da Entrega", df_entregas["ID"].tolist())
+
+            entrega_atual = df_entregas[df_entregas["ID"] == id_entrega].iloc[0]
+            opcoes_ent = ["Aguardando Retirada", "Em Rota", "Entregue", "Cancelada"]
+            idx_ent = opcoes_ent.index(entrega_atual["STATUS"]) if entrega_atual["STATUS"] in opcoes_ent else 0
+            tempo_atual = max(5, int(entrega_atual["TEMPO ESTIMADO"]))
+
+            novo_status_ent = c2.selectbox("Status da Entrega", opcoes_ent, index=idx_ent, key=f"st_ent_{id_entrega}")
+            novo_tempo_ent = c3.number_input("Tempo Estimado (min)", min_value=5, max_value=180, value=tempo_atual, step=5, key=f"tmp_ent_{id_entrega}")
+
+            if st.button("Salvar Entrega", use_container_width=True):
+                db.atualizar_entrega(int(id_entrega), novo_status_ent, int(novo_tempo_ent))
+                st.success("Entrega atualizada com sucesso!")
+                st.rerun()
 
 
 elif menu == "Financeiro":
     if "financeiro_liberado" not in st.session_state:
         st.session_state["financeiro_liberado"] = False
-    if st.session_state["financeiro_liberado"] == False:
+
+    if not st.session_state["financeiro_liberado"]:
         with st.container(border=True):
             st.subheader("Acessar a aba financeiro")
             with st.form("form_senha", clear_on_submit=True):
                 senha = st.text_input("Digite a senha para acessar a aba financeiro", type="password")
-
                 submitted = st.form_submit_button("Entrar", use_container_width=True)
 
             if submitted:
@@ -205,7 +252,7 @@ elif menu == "Financeiro":
                     st.session_state["mostrar_aviso"] = True
                     st.rerun()
                 else:
-                    st.error("Senha incorreta, tente novamente. ")
+                    st.error("Senha incorreta, tente novamente.")
     else:
         st.title("FINANCEIRO")
         if st.session_state.get("mostrar_aviso"):
@@ -213,23 +260,23 @@ elif menu == "Financeiro":
             st.session_state["mostrar_aviso"] = False
 
         financeiro = db.listar_financeiro()
-        df_financeiro =pd.DataFrame(financeiro, columns=["ID", "TIPO","VALOR","DESCRIÇÃO"])
+        df_financeiro = pd.DataFrame(financeiro, columns=["ID", "TIPO", "VALOR", "DESCRIÇÃO"])
 
         valor_pedidos = df_financeiro[df_financeiro["TIPO"] == "Valor dos Pedidos"]["VALOR"].sum() if not df_financeiro.empty else 0.0
         taxas_entrega = df_financeiro[df_financeiro["TIPO"] == "Taxa de Entrega"]["VALOR"].sum() if not df_financeiro.empty else 0.0
-        pagamentos  = df_financeiro[df_financeiro["TIPO"] == "Pagamentos Realizados"]["VALOR"].sum() if not df_financeiro.empty else 0.0
+        pagamentos = df_financeiro[df_financeiro["TIPO"] == "Pagamentos Realizados"]["VALOR"].sum() if not df_financeiro.empty else 0.0
         reembolso = df_financeiro[df_financeiro["TIPO"] == "Reembolsos"]["VALOR"].sum() if not df_financeiro.empty else 0.0
-        receita_total = valor_pedidos + taxas_entrega
+        receita_total = (valor_pedidos + taxas_entrega) - reembolso
 
         col1, col2, col3 = st.columns(3)
-        col1.metric("Receita Total", f"R$: {receita_total:.2f}".replace(".", ","))
-        col2.metric("Valor dos Pedidos", f"R$: {valor_pedidos:.2f}".replace(".", ","))
-        col3.metric("Taxas de Entrega", f"R$: {taxas_entrega:.2f}".replace(".", ","))
+        col1.metric("Receita Total", formatar_moeda(receita_total))
+        col2.metric("Valor dos Pedidos", formatar_moeda(valor_pedidos))
+        col3.metric("Taxas de Entrega", formatar_moeda(taxas_entrega))
 
         col4, col5 = st.columns(2)
-        col4.metric("Pagamentos Realizados", f"R$: {pagamentos:.2f}".replace(".", ","))
-        col5.metric("Reembolsos", f"R$: {reembolso:.2f}".replace(".", ","))
-        
+        col4.metric("Pagamentos Realizados", formatar_moeda(pagamentos))
+        col5.metric("Reembolsos", formatar_moeda(reembolso))
+
         st.markdown("---")
 
         with st.container(border=True):
@@ -238,19 +285,19 @@ elif menu == "Financeiro":
                 col_esq, col_dir = st.columns(2)
                 with col_esq:
                     tipo_movimentacao = st.selectbox("Tipo de Movimentação", ["Pagamentos Realizados", "Reembolsos", "Valor dos Pedidos", "Taxa de Entrega"])
-                    valor_movimentecao = st.number_input("Valor (R$)", min_value=0.0, step=1.0, format="%.2f")
+                    valor_movimentacao = st.number_input("Valor (R$)", min_value=0.0, step=1.0, format="%.2f")
                 with col_dir:
                     descricao_movimentacao = st.text_input("Descrição")
                     st.markdown("<div style='height: 28px;'></div>", unsafe_allow_html=True)
                     submitted = st.form_submit_button("Registrar", use_container_width=True)
 
-                    if submitted:
-                        if valor_movimentecao > 0 and descricao_movimentacao.strip():
-                            db.inserir_movimentacao(tipo_movimentacao, valor_movimentecao, descricao_movimentacao.strip())
-                            st.success("Movimentação registrada com sucesso")
-                            st.rerun()
-                        else:
-                            st.warning("Coloque um valor maior que 0 e/ou uma descrição")
+                if submitted:
+                    if valor_movimentacao > 0 and descricao_movimentacao.strip():
+                        db.inserir_movimentacao(tipo_movimentacao, float(valor_movimentacao), descricao_movimentacao.strip())
+                        st.success("Movimentação registrada com sucesso!")
+                        st.rerun()
+                    else:
+                        st.warning("Coloque um valor maior que 0 e preencha a descrição.")
 
         st.markdown("---")
 
@@ -261,20 +308,14 @@ elif menu == "Financeiro":
             })
             st.bar_chart(df_grafico, x="Categorias", y="Valor", sort=False, horizontal=True)
         else:
-            st.info("Nenhuma movimentação registrada para gerar o gráfico. ")
+            st.info("Nenhuma movimentação registrada para gerar o gráfico.")
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-# st.logo("images/logo-da-empresa-icone.png")
+        st.subheader("HISTÓRICO DE MOVIMENTAÇÕES")
+        if not df_financeiro.empty:
+            df_fin_exib = df_financeiro.copy()
+            df_fin_exib["ID"] = df_fin_exib["ID"].apply(lambda x: f"#{x}")
+            df_fin_exib["VALOR"] = df_fin_exib["VALOR"].apply(formatar_moeda)
+            st.dataframe(df_fin_exib, use_container_width=True, hide_index=True)
+        else:
+            st.info("Nenhuma movimentação registrada ainda.")
+        
