@@ -3,9 +3,9 @@
 **Repositório dedicado ao código-fonte da aplicação web do Projeto Integrado, desenvolvida em Python com Streamlit e banco de dados local SQLite.**<br>
 
 ## Tecnologias Utilizadas
-**Linguagem: PYTHON**
-**Framework Web: STREAMLIT**
-**Banco de Dados: SQLITE**
+Linguagem: **Python**<br>
+Framework Web: **Streamlit**<br>
+Banco de Dados: **SQLite**
 
 ## Desenvolvimento
 **Autor:** **[Kalel Santos](https://github.com/kalelsantos)**
