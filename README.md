@@ -8,5 +8,5 @@ Framework Web: **Streamlit**<br>
 Banco de Dados: **SQLite**
 
 ## Desenvolvimento
-**Autor:** **[Kalel Santos](https://github.com/kalelsantos)**
+**Autor:** **[Kalel Santos](https://github.com/kalelsantos)**<br>
 **Responsabilidade:** Desenvolvimento Integral (100%) do código-fonte, estruturação da interface e persistência dos dados.
