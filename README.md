@@ -1,3 +1,12 @@
 # Repositório do Código-Fonte do Sistema Python
 
-**veja o código-fonte**
+**Repositório dedicado ao código-fonte da aplicação web do Projeto Integrado, desenvolvida em Python com Streamlit e banco de dados local SQLite.**<br>
+
+## Tecnologias Utilizadas
+**Linguagem: PYTHON**
+**Framework Web: STREAMLIT**
+**Banco de Dados: SQLITE**
+
+## Desenvolvimento
+**Autor:** **[Kalel Santos](https://github.com/kalelsantos)**
+**Responsabilidade:** Desenvolvimento Integral (100%) do código-fonte, estruturação da interface e persistência dos dados.
